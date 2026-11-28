@@ -1,0 +1,41 @@
+name: Mixed-cache UI
+
+# Runs the mixed-cache-ui pattern on kind via the reusable workflow. It is the multi-cache-ui stack —
+# one hash-router Ingress, the aeroncache-http-fanout aggregator, the Next.js UI on a single API base —
+# but the shards are a MIX of backend types. prereqs.sh installs the ingress-nginx controller AND
+# enables snippet annotations; `make verify` then proves keyed hash sharding, the mixed backend
+# topology, fan-out aggregation (the /caches union + per-backend /multi/snapshot-info) and UI readiness.
+#
+# CI runs the default mix (CACHE_TYPES=ephemeral,clustered,ephemeral): two single-node ephemeral shards
+# plus one 3-node RAFT shard, the fan-out and the UI — ~10 pods. The reusable workflow passes CACHE_TYPE
+# (ignored here — this pattern uses CACHE_TYPES), so CI leaves CACHE_TYPES unset and deploy + verify
+# both take that default. Heavier mixes (more clustered shards) are available locally via
+# `make up CACHE_TYPES=...`. Fires on changes to this pattern, the shared hash-router chart / ingress
+# installer, the shared pieces, or the reusable workflow.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'patterns/mixed-cache-ui/**'
+      - 'common/**'
+      - 'versions.env'
+      - '.github/workflows/mixed-cache-ui.yml'
+      - '.github/workflows/_pattern-ci.yml'
+  pull_request:
+    paths:
+      - 'patterns/mixed-cache-ui/**'
+      - 'common/**'
+      - 'versions.env'
+      - '.github/workflows/mixed-cache-ui.yml'
+      - '.github/workflows/_pattern-ci.yml'
+
+jobs:
+  mixed-cache-ui:
+    uses: ./.github/workflows/_pattern-ci.yml
+    with:
+      pattern: mixed-cache-ui
+      # Display label only — the Makefile selects backends from CACHE_TYPES, not CACHE_TYPE.
+      cache-type: mixed
+      # Two ephemeral shards + one 3-node RAFT shard + gateways + fan-out + UI + the ingress controller;
+      # give the namespace room to go Ready (the UI is server-side rendered and fans out on first load).
+      wait-timeout: "900s"
