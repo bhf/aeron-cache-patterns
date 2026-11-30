@@ -2,7 +2,7 @@ title: "Mixed-cache + UI (hash sharding across cache types)"
 slug: "mixed-cache-ui"
 order: 22
 category: "Full stack"
-summary: "The multi-cache UI (hash-router Ingress + http fan-out aggregator + Next.js UI), but the shards are a mix of ephemeral and clustered backends — keyed ops hash on the cache id to their owning shard, and the caller never learns whether that shard is a durable cluster or a throwaway node."
+summary: "The multi-cache UI, but the hash-sharded backends are a mix of clustered and ephemeral caches."
 status: "ready"
 difficulty: "advanced"
 prereqs: [ingress-nginx]

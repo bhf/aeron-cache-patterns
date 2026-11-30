@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "aeron-cache-bridge.fullname" . }}
+  labels:
+    {{- include "aeron-cache-bridge.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    # The HTTP management API (/api/v1/bridges, /healthz, /metrics, /openapi.json). The Aeron data
+    # path needs no Service: the bridge dials OUT to the gateways over UDP and their response channels
+    # (control-mode=response) reply to its source address.
+    - port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "aeron-cache-bridge.selectorLabels" . | nindent 4 }}

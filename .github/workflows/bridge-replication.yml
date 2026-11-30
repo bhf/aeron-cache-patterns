@@ -1,0 +1,33 @@
+name: Bridge replication
+
+# Runs the bridge-replication pattern via the reusable workflow. This pattern always deploys the full
+# topology at once — a clustered SOURCE cache and an ephemeral DESTINATION cache, an Aeron + HTTP
+# gateway each, and the aeron-cache-bridge daemon — so there is no cache-type matrix. A single job
+# stands everything up in one namespace and `make verify` seeds the source and asserts the key
+# replicates to the destination over Aeron. Fires only when this pattern, the shared pieces, or the
+# reusable workflow change.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'patterns/bridge-replication/**'
+      - 'common/**'
+      - 'versions.env'
+      - '.github/workflows/bridge-replication.yml'
+      - '.github/workflows/_pattern-ci.yml'
+  pull_request:
+    paths:
+      - 'patterns/bridge-replication/**'
+      - 'common/**'
+      - 'versions.env'
+      - '.github/workflows/bridge-replication.yml'
+      - '.github/workflows/_pattern-ci.yml'
+
+jobs:
+  bridge-replication:
+    uses: ./.github/workflows/_pattern-ci.yml
+    with:
+      pattern: bridge-replication
+      # ~9 pods on kind (2 backends, 2 Aeron gateways, 2 HTTP gateways, the bridge + its driver sidecar,
+      # plus RAFT peers); give the whole namespace room to go Ready.
+      wait-timeout: "600s"

@@ -13,6 +13,7 @@
 [![Mixed-cache UI](https://github.com/bhf/aeron-cache-patterns/actions/workflows/mixed-cache-ui.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/mixed-cache-ui.yml)
 [![Multi-cache](https://github.com/bhf/aeron-cache-patterns/actions/workflows/multi-cache.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/multi-cache.yml)
 [![Mixed cache types](https://github.com/bhf/aeron-cache-patterns/actions/workflows/mixed-cache-types.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/mixed-cache-types.yml)
+[![Bridge replication](https://github.com/bhf/aeron-cache-patterns/actions/workflows/bridge-replication.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/bridge-replication.yml)
 [![Routing HTTP](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-http.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-http.yml)
 [![Routing SSE](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-sse.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-sse.yml)
 [![Routing WebSocket](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-ws.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-ws.yml)

@@ -1,0 +1,10 @@
+title: "Bridge replication (continuous clustered → ephemeral sync)"
+slug: "bridge-replication"
+order: 32
+category: "Topologies"
+summary: "Continuously replicate a clustered cache into an ephemeral one with the Aeron Cache Bridge daemon."
+status: "ready"
+difficulty: "advanced"
+prereqs: []
+upstreamCharts: [aeroncache-cluster, aeroncache-ephemeral, aeroncache-gateway, aeroncache-http]
+projectItem: ""

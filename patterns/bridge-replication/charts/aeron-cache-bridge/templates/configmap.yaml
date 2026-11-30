@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "aeron-cache-bridge.configmapName" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "aeron-cache-bridge.labels" . | nindent 4 }}
+data:
+  # Mounted at /etc/aeron-cache-bridge/bridges.yaml — the daemon's default --config path. Assembled
+  # from values so the whole replication topology is declared in Helm. aeronDir matches the driver
+  # sidecar's AERON_DIR (mediaDriver.aeronDir) so the Aeron client and driver always agree.
+  bridges.yaml: |
+    server:
+      restAddr: {{ .Values.server.restAddr | quote }}
+    {{- if .Values.bridge.enabled }}
+    bridges:
+      - name: {{ .Values.bridge.name | quote }}
+        kind: {{ .Values.bridge.kind | quote }}
+        mode: {{ .Values.bridge.mode | quote }}
+        source:
+          transport:
+            type: aeron
+            media: udp
+            aeronDir: {{ .Values.mediaDriver.aeronDir | quote }}
+            host: {{ .Values.sourceGateway | quote }}
+          cacheId: {{ .Values.bridge.cacheId | quote }}
+        target:
+          transport:
+            type: aeron
+            media: udp
+            aeronDir: {{ .Values.mediaDriver.aeronDir | quote }}
+            host: {{ .Values.targetGateway | quote }}
+          cacheId: {{ .Values.bridge.cacheId | quote }}
+    {{- else }}
+    # No bridge declared — create one at runtime via POST /api/v1/bridges (see the pattern README).
+    bridges: []
+    {{- end }}
