@@ -5,8 +5,8 @@ title: "Routing: WebSocket keyed vs whole-cache"
 slug: "routing-ws-keyed"
 order: 49
 section: "Routing patterns"
-category: "Connection-type routing"
-summary: "Split the WebSocket subscribe endpoint across two gateways by whether the subscription is keyed (?keys=…) or whole-cache — routed on the query parameter via an nginx snippet, not a path rule."
+category: "Workload routing"
+summary: "Split WebSocket subscriptions across two gateways by whether they're keyed (?keys=…) or whole-cache, routed on the query parameter."
 status: "ready"
 difficulty: "intermediate"
 prereqs: [ingress-nginx]

@@ -5,8 +5,8 @@ title: "Routing: WebSocket by connection type"
 slug: "routing-ws-split"
 order: 48
 section: "Routing patterns"
-category: "Connection-type routing"
-summary: "Split one WebSocket interface by endpoint role across two gateways behind one Ingress — bidi command connections to one, unidirectional streaming to the other, over one shared backend."
+category: "Workload routing"
+summary: "Split one WebSocket interface across two gateways by endpoint role — bidi commands to one, streaming to the other."
 status: "ready"
 difficulty: "intermediate"
 prereqs: [ingress-nginx]

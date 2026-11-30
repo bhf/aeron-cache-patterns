@@ -20,7 +20,7 @@ const isActive = (slug: string) => pathname === hrefFor(slug);
   <div class="mx-auto flex max-w-content gap-10 px-5 pt-12">
     <!-- Patterns sidebar -->
     <aside class="hidden w-60 shrink-0 lg:block">
-      <div class="sticky top-24">
+      <div class="sidebar-scroll sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain pb-8 pr-2">
         <a href="/" class="mb-4 inline-block text-xs font-semibold uppercase tracking-widest text-ink/40 transition hover:text-sage-300">
           ← All patterns
         </a>
@@ -83,6 +83,14 @@ const isActive = (slug: string) => pathname === hrefFor(slug);
   </div>
 
   <style is:global>
+    /* The patterns sidebar scrolls within the viewport instead of pushing the whole page, so a long
+       pattern list stays reachable. A slim, theme-matching scrollbar that only shows on hover. */
+    .sidebar-scroll { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+    .sidebar-scroll:hover { scrollbar-color: rgba(244, 246, 244, 0.2) transparent; }
+    .sidebar-scroll::-webkit-scrollbar { width: 6px; }
+    .sidebar-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 9999px; }
+    .sidebar-scroll:hover::-webkit-scrollbar-thumb { background: rgba(244, 246, 244, 0.2); }
+
     .prose { color: rgba(244, 246, 244, 0.82); line-height: 1.75; font-size: 1.02rem; }
     .prose > :first-child { margin-top: 0; }
     .prose h1 { display: none; } /* the page header already renders the title */

@@ -1,0 +1,9 @@
+# Overlay for the http writer. SSE is read-only, so this single http interface is the writer the
+# verify uses to create the cache and seed items before the pool is primed and the hydrating SSE
+# subscriptions are opened. It is NOT part of the near-cache pool (no replicaCount fan-out, no near
+# cache) — just the producer every SSE consumer needs. Image comes from versions.env via the Makefile;
+# the per-CACHE_TYPE endpoints are set on the install.
+#
+# ClusterIP so the verify can write to it via port-forward (the chart defaults to LoadBalancer).
+service:
+  type: ClusterIP
