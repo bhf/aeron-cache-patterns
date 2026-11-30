@@ -1,0 +1,13 @@
+apiVersion: v2
+name: aeron-cache-bridge
+description: >-
+  The Aeron Cache Bridge run as a long-running daemon: it subscribes to a SOURCE cache and
+  continuously mirrors it into a DESTINATION cache over the Aeron transport, and exposes an HTTP
+  management API (/api/v1/bridges) for driving bridges at runtime. Unlike the vendored aeroncache-*
+  charts this one is authored in-repo (the bridge is a separate project, github.com/bhf/aeron-cache-bridge),
+  so it is not listed in charts/VENDOR.lock.
+type: application
+version: 0.1.0
+# The published bridge image is tagged only by commit SHA (no latest/semver yet); pinned in
+# versions.env and passed in by the Makefile. This appVersion is the default if nothing overrides it.
+appVersion: "sha-0781910"

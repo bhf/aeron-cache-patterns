@@ -1,0 +1,15 @@
+# Vendored charts — managed by scripts/sync-charts.sh. Do not hand-edit chart contents;
+# re-run the script to refresh, then review the diff.
+upstream_repo: https://github.com/bhf/aeron-cache.git
+upstream_ref:  f6034f5e83f04bbbaa1b15d06697f1c246f95a5a
+upstream_sha:  f6034f5e83f04bbbaa1b15d06697f1c246f95a5a
+synced_at:     2026-11-30T19:45:10Z
+charts:
+  - name: aeroncache-cluster
+    version: 0.0.1
+  - name: aeroncache-ephemeral
+    version: 0.0.1
+  - name: aeroncache-http
+    version: 0.0.1
+  - name: aeroncache-gateway
+    version: 0.1.0

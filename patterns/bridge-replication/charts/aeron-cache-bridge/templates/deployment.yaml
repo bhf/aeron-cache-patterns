@@ -1,0 +1,126 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "aeron-cache-bridge.fullname" . }}
+  labels:
+    {{- include "aeron-cache-bridge.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "aeron-cache-bridge.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        # Roll the pod when the bridges.yaml changes so a `helm upgrade` that only edits the config
+        # actually restarts the daemon (it reads the file once at boot).
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "aeron-cache-bridge.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "aeron-cache-bridge.serviceAccountName" . }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # Aeron C media driver as a native sidecar (an initContainer with restartPolicy: Always so it
+      # starts before, and stops after, the bridge). Its startupProbe gates the bridge on the CnC file
+      # existing, so the bridge's Aeron client never races ahead of the driver.
+      initContainers:
+        - name: aeron-media-driver
+          image: "{{ .Values.mediaDriver.image.repository }}:{{ .Values.mediaDriver.image.tag }}"
+          imagePullPolicy: {{ .Values.mediaDriver.image.pullPolicy }}
+          restartPolicy: Always
+          env:
+            - name: AERON_DIR
+              value: {{ .Values.mediaDriver.aeronDir | quote }}
+            - name: AERON_THREADING_MODE
+              value: {{ .Values.mediaDriver.threadingMode | quote }}
+            {{- if .Values.mediaDriver.aeronCacheTermLength }}
+            - name: AERON_CACHE_TERM_LENGTH
+              value: {{ .Values.mediaDriver.aeronCacheTermLength | quote }}
+            {{- end }}
+          startupProbe:
+            exec:
+              command: ["sh", "-c", "test -e {{ .Values.mediaDriver.aeronDir }}/cnc.dat"]
+            periodSeconds: 1
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "test -e {{ .Values.mediaDriver.aeronDir }}/cnc.dat"]
+            periodSeconds: 5
+          {{- with .Values.mediaDriver.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: shm
+              mountPath: /dev/shm
+      containers:
+        - name: {{ .Chart.Name }}
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # ENTRYPOINT is the bridge binary; its default CMD is
+          #   serve --config /etc/aeron-cache-bridge/bridges.yaml
+          # which is exactly where the ConfigMap is mounted, so no args are needed.
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          {{- with .Values.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: shm
+              mountPath: /dev/shm
+            - name: config
+              mountPath: /etc/aeron-cache-bridge
+              readOnly: true
+      volumes:
+        # Shared memory for the Aeron media driver's buffers + CnC file (tmpfs). Shared with the
+        # driver sidecar; the bridge's aeronDir lives under here.
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+        - name: config
+          configMap:
+            name: {{ include "aeron-cache-bridge.configmapName" . }}
+            items:
+              - key: bridges.yaml
+                path: bridges.yaml
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

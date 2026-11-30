@@ -6,7 +6,7 @@ slug: "hydration-lb"
 order: 50
 section: "Kubernetes Patterns"
 category: "Near cache"
-summary: "Round-robin hydrating subscriptions across a pool of warm near-cache WebSocket gateways — the replication dual of hash routing."
+summary: "Round-robin hydrating subscriptions across a pool of warm near-cache WebSocket gateways."
 status: "ready"
 difficulty: "intermediate"
 prereqs: [ingress-nginx]

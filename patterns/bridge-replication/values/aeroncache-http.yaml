@@ -1,0 +1,9 @@
+# Overlay shared by both HTTP gateways (source-seed and destination-verify). Images come from
+# versions.env via the Makefile (ghcr_image); cacheMode / clusterAddresses / ephemeral endpoints are
+# set per gateway in the Makefile.
+#
+# ClusterIP so `make verify` reaches each gateway via port-forward (the chart defaults to LoadBalancer,
+# which would spin up one external IP per gateway). For a LoadBalancer locally, drop this and run
+# `minikube tunnel`.
+service:
+  type: ClusterIP

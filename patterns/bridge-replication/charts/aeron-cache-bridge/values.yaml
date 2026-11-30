@@ -1,0 +1,125 @@
+# aeron-cache-bridge — the Aeron Cache Bridge as a long-running replication daemon.
+#
+# The bridge connects to a gateway in front of each cache over the Aeron (UDP) transport, subscribes
+# to the SOURCE cache (hydrate = replay current contents, then stream live changes), and mirrors every
+# change into the TARGET cache. It also serves an HTTP management API (server.restAddr below) so the
+# same bridges can be created/listed/deleted at runtime. See the pattern README.
+
+replicaCount: 1
+
+# The bridge container image. Published only as a commit-SHA tag today (no latest/semver), so the
+# Makefile pins repository+tag from versions.env (BRIDGE_IMAGE / BRIDGE_TAG). pullPolicy is set to
+# Always by CI (mutable tags), IfNotPresent locally.
+image:
+  repository: ghcr.io/bhf/aeron-cache-bridge
+  pullPolicy: IfNotPresent
+  tag: "sha-0781910"
+
+# Aeron C media driver sidecar.
+#
+# The bridge's Rust Aeron client needs a media driver running locally, reachable at aeronDir (a
+# shared-memory CnC file) — it CANNOT use a remote driver over the network. The production bridge
+# image does not launch one (only the project's e2e TEST image embeds an in-process driver), so we
+# run the shared aeroncache-media-driver image as a native sidecar that shares the `shm` emptyDir with
+# the bridge. This mirrors how the aeroncache-gateway chart runs its own external media driver.
+# Image repo/tag are pointed at the pinned GHCR release by the Makefile.
+mediaDriver:
+  image:
+    repository: aeroncache-media-driver
+    pullPolicy: IfNotPresent
+    tag: "latest"
+  # Aeron directory shared between the driver and the bridge via the `shm` emptyDir. MUST match the
+  # aeronDir used in every bridges[].*.transport below.
+  aeronDir: /dev/shm/aeron
+  # Driver threading mode: SHARED, SHARED_NETWORK, or DEDICATED.
+  threadingMode: SHARED
+  # Aeron term buffer length for the driver's data channels. Kept consistent with the gateways
+  # (128m supports values up to ~16MB). Buffers are sparse, so the resident cost is small.
+  aeronCacheTermLength: "128m"
+  resources: {}
+
+# The bridge daemon's bridges.yaml is assembled by templates/configmap.yaml from the values below.
+# By default it is a single continuous cache bridge from the clustered (source) gateway to the
+# ephemeral (target) gateway. The gateway hosts are bare in-namespace Service DNS names (the Makefile
+# sets them to the two gateway release names); the UDP request/response ports (7075/7076) come from
+# the Aeron client's defaults, which match the aeroncache-gateway — exactly as the bridge's own aeron
+# e2e proves in CI.
+#
+# These are kept as flat scalars (not a verbatim bridges[] list) on purpose: Helm `--set` REPLACES a
+# whole list element by index rather than merging it, so a `--set bridges[0]...host` would silently
+# drop the other fields. Scalars are safe to override from the Makefile.
+
+# HTTP management API the Service exposes (POST/GET/DELETE /api/v1/bridges, /healthz, /metrics).
+server:
+  restAddr: "0.0.0.0:8080"
+
+# The two Aeron gateways the bridge connects to. source = the cache the bridge READS (subscribes +
+# hydrates); target = the cache it WRITES (mirrors every change into). Set by the Makefile to the
+# gateway release names.
+sourceGateway: aeroncache-gateway-src
+targetGateway: aeroncache-gateway-dst
+
+# The single bridge this daemon runs. aeronDir is taken from mediaDriver.aeronDir so the client and the
+# driver sidecar always agree. Both endpoints use the same cacheId (replicate cache "orders" as-is).
+#
+# enabled=false renders an empty bridges list, so the daemon boots with NO bridge and you create one at
+# runtime over the HTTP API (POST /api/v1/bridges) — see the README's "Driving the bridge over its HTTP
+# API". The default (true) declares the bridge in the mounted config so it auto-starts.
+bridge:
+  enabled: true
+  name: clustered-to-ephemeral
+  kind: cache          # cache | counter
+  mode: continuous     # continuous (hydrate + live stream) | one_shot | migrate
+  cacheId: orders
+
+# This is for the secrets for pulling an image from a private repository.
+imagePullSecrets: []
+nameOverride: ""
+# Left blank so resource names derive from the Helm release name (several bridges could coexist in a
+# namespace). Installing with release name "aeron-cache-bridge" reproduces the plain names.
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  automount: true
+  annotations: {}
+  name: ""
+
+# The bridge publishes Prometheus metrics on the management port at /metrics, so annotate the pod for
+# the aeroncache-observability Prometheus to auto-discover it (inert if the stack is not deployed).
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8080"
+  prometheus.io/path: "/metrics"
+podLabels: {}
+
+podSecurityContext: {}
+securityContext: {}
+
+# The HTTP management API (POST/GET/DELETE /api/v1/bridges, /healthz, /metrics, /openapi.json).
+service:
+  type: ClusterIP
+  port: 8080
+
+resources: {}
+
+# Gated on the management API's health endpoint.
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 10
+readinessProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  initialDelaySeconds: 3
+  periodSeconds: 5
+
+autoscaling:
+  enabled: false
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -2,7 +2,7 @@ title: "Multi-cache + UI (hash sharding + fan-out)"
 slug: "multi-cache-ui"
 order: 21
 category: "Full stack"
-summary: "N hash-sharded cache instances behind one Ingress, the http fan-out aggregator for cross-cache operations, and the Next.js UI on top — keyed ops shard on the cache id, multi-cache views aggregate across every shard."
+summary: "N hash-sharded caches behind one Ingress, with an http fan-out aggregator and Next.js UI for cross-cache views."
 status: "ready"
 difficulty: "advanced"
 prereqs: [ingress-nginx]

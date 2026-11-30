@@ -1,0 +1,22 @@
+The Aeron Cache Bridge daemon "{{ include "aeron-cache-bridge.fullname" . }}" is installed.
+
+It runs the bridges declared in its mounted bridges.yaml and serves the HTTP management API on
+port {{ .Values.service.port }}.
+
+Inspect / drive it:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "aeron-cache-bridge.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+
+  # list bridges + their state (pending|connecting|hydrating|streaming|...) and metrics
+  curl -s localhost:{{ .Values.service.port }}/api/v1/bridges | jq
+
+  # create another bridge at runtime (same shape as a bridges.yaml entry)
+  curl -s -X POST localhost:{{ .Values.service.port }}/api/v1/bridges \
+    -H 'Content-Type: application/json' -d @bridge.json
+
+  # health + metrics
+  curl -s localhost:{{ .Values.service.port }}/healthz
+  curl -s localhost:{{ .Values.service.port }}/metrics
+
+The Aeron data path (bridge <-> gateways) is UDP and cannot be port-forwarded; verify replication
+end to end through the per-cache HTTP gateways (see the pattern README / `make verify`).

@@ -1,0 +1,10 @@
+# Overlay shared by both Aeron transport gateways (the source one and the destination one). Images
+# come from versions.env via the Makefile (ghcr_image); cacheMode / clusterAddresses / ephemeral
+# endpoints are set per gateway in the Makefile.
+#
+# ClusterIP: the bridge reaches each gateway in-cluster over UDP (7075/7076) via the Service, the same
+# way the aeron-gateway pattern's in-cluster exerciser does; `make verify` only needs the HTTP health
+# port (7073) if it port-forwards. The chart defaults to LoadBalancer (to expose the Aeron UDP ports to
+# off-cluster clients); for that locally, drop this and run `minikube tunnel`.
+service:
+  type: ClusterIP
