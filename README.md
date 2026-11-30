@@ -23,6 +23,7 @@
 [![Routing WS Split](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-ws-split.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-ws-split.yml)
 [![Routing WS Keyed](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-ws-keyed.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-ws-keyed.yml)
 [![Hydration LB](https://github.com/bhf/aeron-cache-patterns/actions/workflows/hydration-lb.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/hydration-lb.yml)
+[![Hydration LB (SSE)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/hydration-lb-sse.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/hydration-lb-sse.yml)
 [![Docs build](https://github.com/bhf/aeron-cache-patterns/actions/workflows/docs-ci.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/docs-ci.yml)
 
 Patterns and deployments for [Aeron Cache](https://github.com/bhf/aeron-cache).
