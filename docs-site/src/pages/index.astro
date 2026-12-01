@@ -17,6 +17,15 @@ const total = sections.reduce((n, s) => n + s.categories.reduce((m, c) => m + c.
       try with a single command.
     </p>
     <p class="mt-3 font-mono text-xs text-ink/50">{total} pattern{total === 1 ? '' : 's'}</p>
+
+    <div class="mt-8 max-w-2xl rounded-xl border border-sage-600/25 bg-sage-600/[0.07] px-5 py-4">
+      <p class="text-sm leading-relaxed text-ink/75">
+        <span class="font-semibold text-sage-300">Note</span> &mdash; these are wiring and deployment
+        examples. Each pattern demonstrates one slice of Aeron Cache and is kept deliberately minimal,
+        so <span class="text-ink">not every Aeron Cache feature is enabled in every example</span>.
+        Treat a pattern as a starting point, not a complete feature reference.
+      </p>
+    </div>
   </section>
 
   <section class="mx-auto max-w-content px-5 py-12">
