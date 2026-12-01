@@ -20,6 +20,7 @@
 [![Routing Hash HTTP](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-hash-http.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-hash-http.yml)
 [![Routing Hash SSE](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-hash-sse.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-hash-sse.yml)
 [![Routing Hash WebSocket](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-hash-ws.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-hash-ws.yml)
+[![Routing Hash Exception](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-hash-exception.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-hash-exception.yml)
 [![Routing WS Split](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-ws-split.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-ws-split.yml)
 [![Routing WS Keyed](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-ws-keyed.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/routing-ws-keyed.yml)
 [![Hydration LB](https://github.com/bhf/aeron-cache-patterns/actions/workflows/hydration-lb.yml/badge.svg)](https://github.com/bhf/aeron-cache-patterns/actions/workflows/hydration-lb.yml)

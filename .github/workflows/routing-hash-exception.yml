@@ -1,0 +1,35 @@
+name: Routing Hash Exception
+
+# Runs the routing-hash-exception pattern via the reusable workflow. N clustered cache shards sit
+# behind one Ingress whose server-snippet hashes the cache id to a shard — except for a pinned set of
+# ids (quotes, trades), which are diverted to a single ephemeral instance. prereqs.sh installs the
+# ingress-nginx controller AND enables snippet annotations, then `make verify` proves hashed ids shard
+# deterministically while the pinned ids bypass the hash and land on the ephemeral gateway. There is no
+# cache-type matrix here: the clustered tier and the ephemeral exception tier both always run. Fires on
+# changes to this pattern, the shared hash-router chart / ingress installer, the shared pieces, or the
+# reusable workflow.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'patterns/routing-hash-exception/**'
+      - 'common/**'
+      - 'versions.env'
+      - '.github/workflows/routing-hash-exception.yml'
+      - '.github/workflows/_pattern-ci.yml'
+  pull_request:
+    paths:
+      - 'patterns/routing-hash-exception/**'
+      - 'common/**'
+      - 'versions.env'
+      - '.github/workflows/routing-hash-exception.yml'
+      - '.github/workflows/_pattern-ci.yml'
+
+jobs:
+  routing-hash-exception:
+    uses: ./.github/workflows/_pattern-ci.yml
+    with:
+      pattern: routing-hash-exception
+      # Two clustered backends + gateways + one ephemeral pair + the ingress controller; give the
+      # namespace room to go Ready.
+      wait-timeout: "900s"
