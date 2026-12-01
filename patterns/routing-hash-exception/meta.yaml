@@ -1,0 +1,11 @@
+title: "Routing: Hash with exceptions (HTTP)"
+slug: "routing-hash-exception"
+order: 44
+section: "Routing patterns"
+category: "Request/response"
+summary: "Hash the cache id across N clustered shards, but pin named caches (e.g. quotes, trades) to a single ephemeral instance."
+status: "ready"
+difficulty: "intermediate"
+prereqs: [ingress-nginx]
+upstreamCharts: [aeroncache-cluster, aeroncache-ephemeral, aeroncache-http]
+projectItem: ""

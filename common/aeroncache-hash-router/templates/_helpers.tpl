@@ -46,16 +46,34 @@ a shard with the standard CRC-32 (ngx.crc32_long matches zlib / python zlib.crc3
 then proxy the ORIGINAL request URI to <release>-<shard>.<namespace>.svc:<port>. proxy_pass uses a
 variable (the shard is only known per-request), which is why a resolver is required. Connection and any
 interface-specific tuning (buffering, timeouts, Upgrade) are set by the caller, before this block.
-Call with a dict: (dict "release" <stem> "port" <port> "root" $).
+When exceptions.enabled, a pinned id short-circuits the hash: it is routed to the single shared
+exceptions.release gateway (e.g. the ephemeral instance) regardless of the hash, while $cache_shard
+(the header) still shows the id itself so you can see which pinned cache was hit. The chosen upstream
+is stashed in ngx.ctx by the first block and read out by the second, so the pinned id set lives in one
+place. Call with a dict: (dict "release" <stem> "port" <port> "root" $).
 */}}
 {{- define "aeroncache-hash-router.shardProxy" -}}
 {{- $ := .root -}}
 set_by_lua_block $cache_shard {
     local id = ngx.var.cache_id or ""
-    if id == "" then return "0" end
-    return tostring(ngx.crc32_long(id) % {{ $.Values.shardCount }})
+    {{- if $.Values.exceptions.enabled }}
+    -- Pinned ids bypass the hash and ALL share one dedicated gateway (so you can send several named
+    -- caches — e.g. quotes and trades — to the same ephemeral instance). The header keeps the id.
+    local pinned = { {{ range $.Values.exceptions.ids }}["{{ . }}"] = true, {{ end }} }
+    if pinned[id] then
+        ngx.ctx.cache_upstream = "{{ $.Values.exceptions.release }}.{{ $.Values.namespace }}.svc.cluster.local:{{ $.Values.exceptions.port }}"
+        return id
+    end
+    {{- end }}
+    if id == "" then
+        ngx.ctx.cache_upstream = "{{ .release }}-0.{{ $.Values.namespace }}.svc.cluster.local:{{ .port }}"
+        return "0"
+    end
+    local shard = tostring(ngx.crc32_long(id) % {{ $.Values.shardCount }})
+    ngx.ctx.cache_upstream = "{{ .release }}-" .. shard .. ".{{ $.Values.namespace }}.svc.cluster.local:{{ .port }}"
+    return shard
 }
-set $cache_upstream {{ .release }}-$cache_shard.{{ $.Values.namespace }}.svc.cluster.local:{{ .port }};
+set_by_lua_block $cache_upstream { return ngx.ctx.cache_upstream }
 # Surface the chosen shard to the client (response) and the gateway (request) — handy for the verify
 # and for `curl -i` by hand. `always` so it is set even on error responses.
 add_header X-Aeroncache-Shard $cache_shard always;
@@ -83,6 +101,9 @@ carries the id in the frame (not the path), so it is intentionally not routed he
 {{- $read := dict "release" .Values.readRelease "port" .Values.readPort "root" $ -}}
 {{- $write := dict "release" .Values.writeRelease "port" .Values.writePort "root" $ -}}
 # --- aeroncache hash routing: shard = crc32(cacheId) % {{ .Values.shardCount }} ---
+{{- if .Values.exceptions.enabled }}
+# exception routing: pinned ids bypass the hash -> their own gateway: {{ join ", " .Values.exceptions.ids }}
+{{- end }}
 resolver {{ .Values.resolver }} valid=10s ipv6=off;
 {{- if .Values.fanout.enabled }}
 # fan-out mode (multi-cache UI). The UI drives one API base, so split it here:

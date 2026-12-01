@@ -58,6 +58,25 @@ fanout:
   release: aeroncache-http-fanout
   port: 7071
 
+# Exception routing (hash + pinned overrides). OFF by default, so the routing-hash-* patterns render
+# exactly as before. When enabled, the ids listed below BYPASS the crc32 % shardCount hash and are all
+# routed to ONE dedicated gateway (`release`:`port`) in this namespace — e.g. send caches "quotes" and
+# "trades" to a single ephemeral instance while every other id still hashes across the numeric
+# clustered shards. Because the pin targets a shared release (not "<readRelease>-<id>"), any number of
+# named caches can share that one instance. The X-Aeroncache-Shard header for a pinned id is the id
+# itself (e.g. "quotes"), so you can still see which pinned cache was hit. The pinned gateway must
+# speak the same interface on `port` and serve both reads and writes for those ids (true for the http
+# interface, where readRelease==writeRelease). See the routing-hash-exception pattern.
+exceptions:
+  enabled: false
+  # The single gateway Service (in this namespace) every pinned id is routed to, and its port.
+  release: aeroncache-http-ephemeral
+  port: 7070
+  # Cache ids to pin to that gateway.
+  ids: []
+    # - quotes
+    # - trades
+
 # Number of shards. MUST equal the number of gateways the pattern deployed (aeroncache-http-0 ..
 # aeroncache-http-<shardCount-1>); the snippet computes crc32(cacheId) % shardCount, so a mismatch
 # would route to a Service that does not exist. Changing this remaps most cache ids (plain mod-N, not
