@@ -132,6 +132,29 @@ const main = async () => {
   if (opsStreamD >= opsBidiD) fail(`stream gateway recorded ${opsStreamD} operations vs bidi gateway ${opsBidiD} — bidi traffic is not isolated to the bidi gateway`);
   console.log('    bidi endpoint routed to the bidi gateway');
 
+  // --- prime the stream near cache UP FRONT, before any client subscription exists ---
+  // The stream gateway keeps ONE shared cluster subscription per cache id. Priming starts the near cache's own
+  // subscription (requesting a snapshot); the local copy then fills in asynchronously. We prime HERE, before the
+  // step-2 client subscription opens, so the near cache owns that shared subscription from the start: a later
+  // client subscribe just joins it, and closing that client (step 3) does not tear it down. Priming AFTER a client
+  // had subscribed and closed instead races the shared subscription's teardown — the gateway rejects the prime as
+  // DUPLICATE_SUBSCRIPTION and silently never warms (it logs "Not calling subscription failure handler"). That
+  // teardown is slow-to-never on the ephemeral backend and timing dependent on the clustered one, so prime-first
+  // is what makes the near cache warm reliably across backends and clusters (kind/minikube).
+  console.log(`==> Priming the stream gateway near cache up front (POST ${STREAM_BASE}/api/v1/near/cache/${CACHE_ID})`);
+  const prime = await fetch(`${STREAM_BASE}/api/v1/near/cache/${CACHE_ID}`, { method: 'POST' }).catch(() => null);
+  if (!prime || !prime.ok) fail(`prime failed (HTTP ${prime ? prime.status : 'no response'}) — is the stream gateway's near cache enabled?`);
+  console.log(`==> Waiting up to ${WARM_TIMEOUT_MS / 1000}s for the stream gateway to be warm with >= ${SEED_ITEMS} item(s)`);
+  let items = 0;
+  const warmDeadline = Date.now() + WARM_TIMEOUT_MS;
+  while (Date.now() < warmDeadline) {
+    items = await warmItemCount(STREAM_BASE);
+    if (items >= SEED_ITEMS) break;
+    await sleep(1000);
+  }
+  if (items < SEED_ITEMS) fail(`stream gateway was not warm with >= ${SEED_ITEMS} items within ${WARM_TIMEOUT_MS / 1000}s (itemCount=${items})`);
+  console.log(`    stream gateway holds ${items} item(s) warm locally`);
+
   // --- 2. subscribe -> stream gateway: open a subscription over the ingress, watch subs land on stream gw ---
   const subBidiBefore = await subscriptions(BIDI_BASE);
   const subStreamBefore = await subscriptions(STREAM_BASE);
@@ -166,38 +189,8 @@ const main = async () => {
   console.log('    write on the bidi gateway reached the subscription on the stream gateway');
   try { sub.close(); } catch {}
 
-  // --- 4. hydrate -> stream gateway, served warm: prime the stream near cache, then hydrate over the ingress ---
-  // Priming starts an INTERNAL near-cache subscription to CACHE_ID and the snapshot fills in asynchronously
-  // (the cache is listed warm, then its itemCount climbs). Step 3 just closed a whole-cache subscription to the
-  // SAME CACHE_ID on this gateway, so the prime can race that subscription's teardown: the gateway dedupes cluster
-  // subscriptions by cache id, rejects the prime's subscribe as DUPLICATE_SUBSCRIPTION and silently does not warm
-  // (it logs "Not calling subscription failure handler"). Whether the teardown wins that race is timing/environment
-  // dependent. Stopping near caching clears the stale subscription record, so prime idempotently: on a miss, stop
-  // and re-prime until the near cache actually reports warm, inside the overall warm budget.
-  console.log(`==> [4] Priming the stream gateway near cache (POST ${STREAM_BASE}/api/v1/near/cache/${CACHE_ID})`);
-  console.log(`==> Waiting up to ${WARM_TIMEOUT_MS / 1000}s for the stream gateway to be warm with >= ${SEED_ITEMS} item(s)`);
-  let items = 0, attempt = 0;
-  const wd = Date.now() + WARM_TIMEOUT_MS;
-  while (Date.now() < wd && items < SEED_ITEMS) {
-    attempt++;
-    const prime = await fetch(`${STREAM_BASE}/api/v1/near/cache/${CACHE_ID}`, { method: 'POST' }).catch(() => null);
-    if (!prime || !prime.ok) fail(`prime failed (HTTP ${prime ? prime.status : 'no response'}) — is the stream gateway's near cache enabled?`);
-    // The snapshot arrives asynchronously; poll this attempt for a short window.
-    const aw = Math.min(Date.now() + 8000, wd);
-    while (Date.now() < aw) {
-      items = await warmItemCount(STREAM_BASE);
-      if (items >= SEED_ITEMS) break;
-      await sleep(1000);
-    }
-    if (items >= SEED_ITEMS) break;
-    // Not warm: clear any stale/duplicate near-cache subscription left by the closed step-3 socket, then re-prime.
-    console.log(`    prime attempt ${attempt} has not warmed (itemCount=${items}); clearing stale subscription and re-priming`);
-    await fetch(`${STREAM_BASE}/api/v1/near/cache/${CACHE_ID}`, { method: 'DELETE' }).catch(() => null);
-    await sleep(1500);
-  }
-  if (items < SEED_ITEMS) fail(`stream gateway was not warm with >= ${SEED_ITEMS} items within ${WARM_TIMEOUT_MS / 1000}s (itemCount=${items})`);
-  console.log(`    stream gateway holds ${items} item(s) warm locally (primed in ${attempt} attempt(s))`);
-
+  // --- 4. hydrate -> stream gateway, served warm: the near cache was primed up front (above), hydrate now ---
+  console.log('==> [4] Hydrating over the ingress, served warm from the pre-primed stream near cache');
   const hydStreamBefore = await hydrations(STREAM_BASE);
   const hydBidiBefore = await hydrations(BIDI_BASE);
   console.log(`==> Opening ${HYDRATIONS} hydrating subscription(s) over the ingress (ws .../api/ws/v1/cache/hydrate/${CACHE_ID})`);
