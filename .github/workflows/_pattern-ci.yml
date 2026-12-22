@@ -97,4 +97,9 @@ jobs:
           echo "===== Events (aeroncache-patterns) ====="
           kubectl get events -n aeroncache-patterns --sort-by=.metadata.creationTimestamp || true
           echo "===== Logs (aeroncache-patterns) ====="
-          kubectl logs -n aeroncache-patterns --all-containers --prefix --tail=200 --selector='' || true
+          # Dump each pod's logs individually: `kubectl logs` needs a pod or a non-empty selector, so the old
+          # `--selector=''` form just errored out and printed nothing on failure.
+          for pod in $(kubectl get pods -n aeroncache-patterns -o name); do
+            echo "----- logs: $pod -----"
+            kubectl logs -n aeroncache-patterns "$pod" --all-containers --prefix --tail=200 || true
+          done
