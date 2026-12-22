@@ -167,19 +167,36 @@ const main = async () => {
   try { sub.close(); } catch {}
 
   // --- 4. hydrate -> stream gateway, served warm: prime the stream near cache, then hydrate over the ingress ---
+  // Priming starts an INTERNAL near-cache subscription to CACHE_ID and the snapshot fills in asynchronously
+  // (the cache is listed warm, then its itemCount climbs). Step 3 just closed a whole-cache subscription to the
+  // SAME CACHE_ID on this gateway, so the prime can race that subscription's teardown: the gateway dedupes cluster
+  // subscriptions by cache id, rejects the prime's subscribe as DUPLICATE_SUBSCRIPTION and silently does not warm
+  // (it logs "Not calling subscription failure handler"). Whether the teardown wins that race is timing/environment
+  // dependent. Stopping near caching clears the stale subscription record, so prime idempotently: on a miss, stop
+  // and re-prime until the near cache actually reports warm, inside the overall warm budget.
   console.log(`==> [4] Priming the stream gateway near cache (POST ${STREAM_BASE}/api/v1/near/cache/${CACHE_ID})`);
-  const prime = await fetch(`${STREAM_BASE}/api/v1/near/cache/${CACHE_ID}`, { method: 'POST' }).catch(() => null);
-  if (!prime || !prime.ok) fail(`prime failed (HTTP ${prime ? prime.status : 'no response'}) — is the stream gateway's near cache enabled?`);
   console.log(`==> Waiting up to ${WARM_TIMEOUT_MS / 1000}s for the stream gateway to be warm with >= ${SEED_ITEMS} item(s)`);
-  let items = 0;
+  let items = 0, attempt = 0;
   const wd = Date.now() + WARM_TIMEOUT_MS;
-  while (Date.now() < wd) {
-    items = await warmItemCount(STREAM_BASE);
+  while (Date.now() < wd && items < SEED_ITEMS) {
+    attempt++;
+    const prime = await fetch(`${STREAM_BASE}/api/v1/near/cache/${CACHE_ID}`, { method: 'POST' }).catch(() => null);
+    if (!prime || !prime.ok) fail(`prime failed (HTTP ${prime ? prime.status : 'no response'}) — is the stream gateway's near cache enabled?`);
+    // The snapshot arrives asynchronously; poll this attempt for a short window.
+    const aw = Math.min(Date.now() + 8000, wd);
+    while (Date.now() < aw) {
+      items = await warmItemCount(STREAM_BASE);
+      if (items >= SEED_ITEMS) break;
+      await sleep(1000);
+    }
     if (items >= SEED_ITEMS) break;
-    await sleep(2000);
+    // Not warm: clear any stale/duplicate near-cache subscription left by the closed step-3 socket, then re-prime.
+    console.log(`    prime attempt ${attempt} has not warmed (itemCount=${items}); clearing stale subscription and re-priming`);
+    await fetch(`${STREAM_BASE}/api/v1/near/cache/${CACHE_ID}`, { method: 'DELETE' }).catch(() => null);
+    await sleep(1500);
   }
   if (items < SEED_ITEMS) fail(`stream gateway was not warm with >= ${SEED_ITEMS} items within ${WARM_TIMEOUT_MS / 1000}s (itemCount=${items})`);
-  console.log(`    stream gateway holds ${items} item(s) warm locally`);
+  console.log(`    stream gateway holds ${items} item(s) warm locally (primed in ${attempt} attempt(s))`);
 
   const hydStreamBefore = await hydrations(STREAM_BASE);
   const hydBidiBefore = await hydrations(BIDI_BASE);
