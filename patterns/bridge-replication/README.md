@@ -126,7 +126,7 @@ helm upgrade --install -n aeroncache-patterns aeron-cache-bridge ./charts/aeron-
   --set bridge.enabled=false \
   --set sourceGateway=aeroncache-gateway-src --set targetGateway=aeroncache-gateway-dst \
   --set image.repository=ghcr.io/bhf/aeron-cache-bridge --set image.tag=sha-0781910 \
-  --set mediaDriver.image.repository=ghcr.io/bhf/aeroncache-media-driver --set mediaDriver.image.tag=0.0.49-SNAPSHOT
+  --set mediaDriver.image.repository=ghcr.io/bhf/aeroncache-media-driver --set mediaDriver.image.tag=0.0.51-SNAPSHOT
 
 kubectl -n aeroncache-patterns port-forward svc/aeron-cache-bridge 8080:8080 &
 
