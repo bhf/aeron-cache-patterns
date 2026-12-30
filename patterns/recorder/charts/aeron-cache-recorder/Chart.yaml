@@ -1,0 +1,9 @@
+apiVersion: v2
+name: aeron-cache-recorder
+description: >-
+  The Aeron Cache Recorder and the Postgres database it writes to. Authored in this repo, as the recorder is a separate
+  project (github.com/bhf/aeron-cache-recorder), so it is not in charts/VENDOR.lock.
+type: application
+version: 0.1.0
+# The Makefile passes the image tag from versions.env. This is the default without it.
+appVersion: "sha-364d6ee"

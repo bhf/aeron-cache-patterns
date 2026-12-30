@@ -1,0 +1,11 @@
+The Aeron Cache Recorder "{{ .Release.Name }}" is installed. To list its recordings:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }} 8080:{{ .Values.service.port }}
+  curl -s localhost:8080/api/v1/recordings | jq
+{{- if .Values.postgres.enabled }}
+
+To see what it has recorded:
+
+  kubectl -n {{ .Release.Namespace }} exec {{ .Release.Name }}-postgres-0 -- psql -U {{ .Values.postgres.user }} {{ .Values.postgres.database }} \
+    -c 'SELECT seq, received_at, cache_id, event_type, item_key, item_value FROM recording_events ORDER BY recording_id, seq'
+{{- end }}

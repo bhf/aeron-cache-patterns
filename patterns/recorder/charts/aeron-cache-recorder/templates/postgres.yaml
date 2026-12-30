@@ -1,0 +1,83 @@
+{{- if .Values.postgres.enabled }}
+{{- $name := printf "%s-postgres" .Release.Name }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include "recorder.databaseSecret" . }}
+  labels:
+    {{- include "recorder.commonLabels" . | nindent 4 }}
+stringData:
+  password: {{ .Values.postgres.password | quote }}
+  url: {{ printf "postgres://%s:%s@%s:5432/%s" .Values.postgres.user (.Values.postgres.password | urlquery) $name .Values.postgres.database | quote }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "recorder.postgresSelectorLabels" . | nindent 4 }}
+    {{- include "recorder.commonLabels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "recorder.postgresSelectorLabels" . | nindent 4 }}
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "recorder.postgresSelectorLabels" . | nindent 4 }}
+    {{- include "recorder.commonLabels" . | nindent 4 }}
+spec:
+  serviceName: {{ $name }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "recorder.postgresSelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "recorder.postgresSelectorLabels" . | nindent 8 }}
+        {{- include "recorder.commonLabels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: {{ .Values.postgres.image }}
+          env:
+            - name: POSTGRES_USER
+              value: {{ .Values.postgres.user | quote }}
+            - name: POSTGRES_DB
+              value: {{ .Values.postgres.database | quote }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "recorder.databaseSecret" . }}
+                  key: password
+            # A subdirectory, as Postgres refuses a volume that has a lost+found directory.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - name: postgres
+              containerPort: 5432
+          readinessProbe:
+            exec:
+              # Over TCP: the server that runs during initialization only listens on a socket.
+              command: ["pg_isready", "-q", "-h", "127.0.0.1"]
+            periodSeconds: 3
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: {{ .Values.postgres.storage }}
+{{- end }}

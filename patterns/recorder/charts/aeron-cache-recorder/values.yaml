@@ -1,0 +1,44 @@
+# The Aeron Cache Recorder, and a small Postgres for it to write to.
+
+image:
+  repository: ghcr.io/bhf/aeron-cache-recorder
+  pullPolicy: IfNotPresent
+  tag: ""            # defaults to the chart's appVersion
+
+imagePullSecrets: []
+
+# The WebSocket gateway to record from.
+wsUrl: ws://aeroncache-ws:7071
+
+# Created when the recorder first starts, and resumed after a restart. Each takes the fields of a recording in the
+# recorder's config file, and wsUrl above is used for those without one. More can be added over the REST API.
+recordings:
+  - name: orders-audit
+    labels:
+      team: orders
+      purpose: audit
+    cacheIds: [orders]
+
+# To use your own database, set postgres.enabled=false and name a Secret whose key `url` holds its URL.
+database:
+  existingSecret: ""
+
+# For demonstration only: a single instance with the password in plain sight.
+postgres:
+  enabled: true
+  image: postgres:17-alpine
+  user: recorder
+  password: recorder
+  database: recordings
+  storage: 1Gi
+
+service:
+  type: ClusterIP
+  port: 8080
+
+resources: {}
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8080"
+  prometheus.io/path: "/metrics"
