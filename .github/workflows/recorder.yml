@@ -1,0 +1,32 @@
+name: Recorder
+
+# Runs the recorder pattern against both backends via the reusable workflow. Fires only when this pattern, the shared
+# pieces, or the reusable workflow change.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'patterns/recorder/**'
+      - 'common/**'
+      - 'versions.env'
+      - '.github/workflows/recorder.yml'
+      - '.github/workflows/_pattern-ci.yml'
+  pull_request:
+    paths:
+      - 'patterns/recorder/**'
+      - 'common/**'
+      - 'versions.env'
+      - '.github/workflows/recorder.yml'
+      - '.github/workflows/_pattern-ci.yml'
+
+jobs:
+  recorder:
+    strategy:
+      fail-fast: false
+      matrix:
+        cache-type: [clustered, ephemeral]
+    uses: ./.github/workflows/_pattern-ci.yml
+    with:
+      pattern: recorder
+      cache-type: ${{ matrix.cache-type }}
+      wait-timeout: "600s"

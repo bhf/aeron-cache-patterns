@@ -1,0 +1,17 @@
+{{- $recordings := list }}
+{{- range .Values.recordings }}
+{{- $source := ternary dict (dict "wsUrl" $.Values.wsUrl) (or (hasKey . "wsUrl") (hasKey . "aeron")) }}
+{{- $recordings = append $recordings (merge $source .) }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  labels:
+    {{- include "recorder.commonLabels" . | nindent 4 }}
+data:
+  recordings.yaml: |
+    server:
+      restAddr: "0.0.0.0:8080"
+    recordings:
+      {{- toYaml $recordings | nindent 6 }}
